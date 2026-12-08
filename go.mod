@@ -1,6 +1,6 @@
 module gabe565.com/nightscout-menu-bar
 
-go 1.27.3
+go 1.27.5
 
 replace fyne.io/systray => github.com/gabe565/systray v0.0.0-20261109055231-f648734407ed
 
