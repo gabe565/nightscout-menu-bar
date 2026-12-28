@@ -1,9 +1,11 @@
 package fetch
 
 import (
+	"bytes"
 	"context"
 	_ "embed"
 	"encoding/json"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -110,6 +112,21 @@ func TestFetch_Do(t *testing.T) {
 			assert.Equal(t, tt.wantEtag, f.etag)
 		})
 	}
+}
+
+//nolint:paralleltest // Replaces the default logger
+func TestFetch_UpdateURL_LogsNoToken(t *testing.T) {
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, &slog.HandlerOptions{Level: slog.LevelDebug})))
+	t.Cleanup(func() { slog.SetDefault(prev) })
+
+	f := NewFetch(config.New(config.WithData(config.Data{URL: "https://example.com", Token: "secret-token"})), nil)
+	require.NoError(t, f.UpdateURL())
+	require.NotEmpty(t, f.tokenChecksum)
+	assert.Contains(t, buf.String(), "Generated token checksum")
+	assert.NotContains(t, buf.String(), f.tokenChecksum)
+	assert.NotContains(t, buf.String(), "secret-token")
 }
 
 func TestFetch_Do_OAuth(t *testing.T) {

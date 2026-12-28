@@ -143,7 +143,7 @@ func (f *Fetch) updateURLLocked() error {
 	if token := data.Token; token != "" {
 		rawChecksum := sha1.Sum([]byte(token)) //nolint:gosec
 		f.tokenChecksum = hex.EncodeToString(rawChecksum[:])
-		slog.Debug("Generated token checksum", "value", f.tokenChecksum)
+		slog.Debug("Generated token checksum")
 	} else {
 		f.tokenChecksum = ""
 	}
