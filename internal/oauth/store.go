@@ -45,6 +45,23 @@ type Credentials struct {
 	Expiry       time.Time `json:"expiry"`
 }
 
+// resolveEndpoints fixes credentials saved before endpoints were limited to the server.
+func (c *Credentials) resolveEndpoints() error {
+	base, err := url.Parse(c.URL)
+	if err != nil {
+		return err
+	}
+	for _, endpoint := range []*string{&c.TokenURL, &c.RevokeURL} {
+		if *endpoint == "" {
+			continue
+		}
+		if *endpoint, err = resolveEndpoint(base, *endpoint); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // tokens are saved as one secret so they're always updated together.
 type tokens struct {
 	AccessToken  string `json:"access_token"`
@@ -116,6 +133,10 @@ func (s *Store) loadLocked() (bool, error) {
 			s.creds = nil
 			return changed, nil
 		}
+		return false, err
+	}
+
+	if err := creds.resolveEndpoints(); err != nil {
 		return false, err
 	}
 

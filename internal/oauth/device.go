@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"path"
 
+	"gabe565.com/nightscout-menu-bar/internal/util"
 	"golang.org/x/oauth2"
 )
 
@@ -82,14 +83,28 @@ func Discover(ctx context.Context, client *http.Client, baseURL string) (*Metada
 		if *endpoint == "" {
 			continue
 		}
-		ref, err := url.Parse(*endpoint)
-		if err != nil {
+		if *endpoint, err = resolveEndpoint(base, *endpoint); err != nil {
 			return nil, err
 		}
-		*endpoint = base.ResolveReference(ref).String()
 	}
 
 	return &meta, nil
+}
+
+// resolveEndpoint resolves an endpoint which may be relative to the server.
+// Tokens are only ever sent to the configured server, so an endpoint on another host is
+// requested from the configured one instead. This is common when connecting by IP address,
+// since Nocturne always returns its public domain.
+func resolveEndpoint(base *url.URL, endpoint string) (string, error) {
+	ref, err := url.Parse(endpoint)
+	if err != nil {
+		return "", err
+	}
+	u := base.ResolveReference(ref)
+	if !util.SameServer(base, u) {
+		u.Scheme, u.Host, u.User = base.Scheme, base.Host, base.User
+	}
+	return u.String(), nil
 }
 
 type registrationRequest struct {

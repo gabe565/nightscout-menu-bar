@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"sync"
@@ -225,6 +226,46 @@ func TestStore_Disconnect(t *testing.T) {
 	require.NoError(t, store.Disconnect(t.Context()))
 	assert.True(t, server.revoked.Load())
 	assert.False(t, store.Connected(server.URL))
+}
+
+func TestResolveEndpoint(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name, base, endpoint, want string
+	}{
+		{"relative", "https://example.com", "/api/oauth/token", "https://example.com/api/oauth/token"},
+		{"same host", "https://example.com", "https://example.com/token", "https://example.com/token"},
+		{"upgraded to https", "http://example.com", "https://example.com/token", "https://example.com/token"},
+		{"downgraded to http", "https://example.com", "http://example.com/token", "https://example.com/token"},
+		{"other host", "https://example.com", "https://example.org/token", "https://example.com/token"},
+		{"public domain", "http://192.168.1.2:1612", "https://example.com/token", "http://192.168.1.2:1612/token"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			base, err := url.Parse(tt.base)
+			require.NoError(t, err)
+			got, err := resolveEndpoint(base, tt.endpoint)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestStore_LoadResolvesEndpoints(t *testing.T) {
+	t.Parallel()
+	store := newTestStore(t)
+	require.NoError(t, store.saveLocked(&Credentials{
+		URL:          "https://example.com",
+		TokenURL:     "https://example.org/token",
+		RevokeURL:    "https://example.org/revoke",
+		RefreshToken: "refresh-1",
+	}))
+
+	reloaded := NewStore(store.config)
+	require.NoError(t, reloaded.Load())
+	assert.Equal(t, "https://example.com/token", reloaded.creds.TokenURL)
+	assert.Equal(t, "https://example.com/revoke", reloaded.creds.RevokeURL)
 }
 
 func TestValidateApprovalURL(t *testing.T) {
