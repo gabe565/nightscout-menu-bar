@@ -53,7 +53,7 @@ function prompt_nightscout() {
   emulate -L zsh
   setopt err_return
 
-  if [[ -S "$NIGHTSCOUT_SOCKET" ]]; then
+  if [[ -S "$NIGHTSCOUT_SOCKET" && -O "$NIGHTSCOUT_SOCKET" ]]; then
     # Read socket into local variables.
     typeset REPLY bgnow arrow delta timeago relative
     zsocket "$NIGHTSCOUT_SOCKET" 2>/dev/null
@@ -63,8 +63,14 @@ function prompt_nightscout() {
       exec {REPLY}>&-
     }
 
-    # State file is invalid. Segment will be hidden.
-    if [[ -z "$bgnow" || -z "$relative" ]]; then
+    typeset value="$bgnow"
+    case "$bgnow" in
+      LOW) value=0 ;;
+      HIGH) value=999 ;;
+    esac
+
+    # Data is invalid. Segment will be hidden.
+    if [[ "$value" != <->(|.<->) || "$relative" != (|-)<-> ]]; then
       p10k segment -c ''
       return
     fi
@@ -72,13 +78,13 @@ function prompt_nightscout() {
     # Choose current state for styling.
     if (( relative > NIGHTSCOUT_THRESHOLD_OLD_SECS )); then
       typeset state=OLD
-    elif (( bgnow <= NIGHTSCOUT_THRESHOLD_URGENT_LOW )); then
+    elif (( value <= NIGHTSCOUT_THRESHOLD_URGENT_LOW )); then
       typeset state=URGENT_LOW
-    elif (( bgnow < NIGHTSCOUT_THRESHOLD_LOW )); then
+    elif (( value < NIGHTSCOUT_THRESHOLD_LOW )); then
       typeset state=LOW
-    elif (( bgnow < NIGHTSCOUT_THRESHOLD_IN_RANGE )); then
+    elif (( value < NIGHTSCOUT_THRESHOLD_IN_RANGE )); then
       typeset state=IN_RANGE
-    elif (( bgnow < NIGHTSCOUT_THRESHOLD_HIGH )); then
+    elif (( value < NIGHTSCOUT_THRESHOLD_HIGH )); then
       typeset state=HIGH
     else
       typeset state=URGENT_HIGH
@@ -91,7 +97,7 @@ function prompt_nightscout() {
     [[ "$NIGHTSCOUT_SHOW_TIMESTAMP" == true ]] && text+=" [${timeago}]"
 
     # Write segment.
-    p10k segment -s "$state" -i $'\UF058C' -t "$text"
+    p10k segment -s "$state" -i $'\UF058C' -t "${text//\%/%%}"
   else
     # State file does not exist. Segment will be hidden.
     p10k segment -c ''
