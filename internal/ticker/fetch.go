@@ -6,9 +6,13 @@ import (
 	"log/slog"
 	"time"
 
+	"gabe565.com/nightscout-menu-bar/internal/config"
 	"gabe565.com/nightscout-menu-bar/internal/fetch"
 	"gabe565.com/nightscout-menu-bar/internal/nightscout"
 )
+
+// maxReadingInterval is longer than any supported sensor waits between readings.
+const maxReadingInterval = 15 * time.Minute
 
 func (t *Ticker) beginFetch(ctx context.Context, render chan<- *nightscout.Properties) {
 	go func() {
@@ -40,14 +44,21 @@ func (t *Ticker) Fetch(render chan<- *nightscout.Properties) time.Duration {
 			render <- properties
 		}
 		t.socket.Write(properties)
-		if len(properties.Buckets) != 0 {
-			bucket := properties.Buckets[0]
-			lastDiff := bucket.ToMills.Sub(bucket.FromMills.Time)
-			nextRead := properties.Bgnow.Mills.Add(lastDiff + data.Advanced.FetchDelay.Duration)
-			if until := time.Until(nextRead); until > 0 {
-				return until
-			}
-		}
+		return nextFetch(properties, data.Advanced)
 	}
 	return data.Advanced.FallbackInterval.Duration
+}
+
+// nextFetch estimates when the next reading will be ready. The fallback interval is used
+// if that's too far away, like when a reading was uploaded with the wrong time.
+func nextFetch(properties *nightscout.Properties, conf config.Advanced) time.Duration {
+	if len(properties.Buckets) != 0 {
+		bucket := properties.Buckets[0]
+		lastDiff := bucket.ToMills.Sub(bucket.FromMills.Time)
+		untilRead := time.Until(properties.Bgnow.Mills.Add(lastDiff))
+		if until := untilRead + conf.FetchDelay.Duration; until > 0 && untilRead <= maxReadingInterval {
+			return until
+		}
+	}
+	return conf.FallbackInterval.Duration
 }
