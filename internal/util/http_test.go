@@ -1,6 +1,7 @@
 package util
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -9,6 +10,16 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestLimitBody(t *testing.T) {
+	t.Parallel()
+	resp := &http.Response{Body: io.NopCloser(strings.NewReader(strings.Repeat("a", MaxResponseSize+1)))}
+	LimitBody(resp)
+	b, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	assert.Len(t, b, MaxResponseSize)
+	require.NoError(t, resp.Body.Close())
+}
 
 func TestCheckRedirect(t *testing.T) {
 	t.Parallel()

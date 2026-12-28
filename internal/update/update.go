@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"gabe565.com/nightscout-menu-bar/internal/util"
 	"golang.org/x/mod/semver"
 )
 
@@ -56,6 +57,7 @@ func (c *Checker) Check(ctx context.Context) (*Release, error) {
 	if err != nil {
 		return nil, err
 	}
+	util.LimitBody(resp)
 	defer func() {
 		_ = resp.Body.Close()
 	}()

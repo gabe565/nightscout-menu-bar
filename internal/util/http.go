@@ -2,12 +2,16 @@ package util
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"runtime"
 	"strings"
 
 	"gabe565.com/utils/httpx"
 )
+
+// MaxResponseSize is far larger than any expected response.
+const MaxResponseSize = 4 << 20
 
 var (
 	ErrTooManyRedirects = errors.New("stopped after 10 redirects")
@@ -29,6 +33,14 @@ func CheckRedirect(req *http.Request, via []*http.Request) error {
 	req.Header.Del("Api-Secret")
 	req.Header.Del("Authorization")
 	return nil
+}
+
+// LimitBody stops reading a response body after [MaxResponseSize].
+func LimitBody(resp *http.Response) {
+	resp.Body = struct {
+		io.Reader
+		io.Closer
+	}{io.LimitReader(resp.Body, MaxResponseSize), resp.Body}
 }
 
 func NewUserAgentTransport(name, version string) *httpx.UserAgentTransport {

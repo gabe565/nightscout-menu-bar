@@ -93,6 +93,7 @@ func (f *Fetch) Do(ctx context.Context) (*nightscout.Properties, error) {
 	if err != nil {
 		return nil, err
 	}
+	util.LimitBody(resp)
 	defer func() {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()

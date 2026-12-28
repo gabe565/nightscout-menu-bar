@@ -56,6 +56,7 @@ func Discover(ctx context.Context, client *http.Client, baseURL string) (*Metada
 	if err != nil {
 		return nil, err
 	}
+	util.LimitBody(resp)
 	defer func() {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()
@@ -145,6 +146,7 @@ func Register(ctx context.Context, client *http.Client, endpoint, version string
 	if err != nil {
 		return "", err
 	}
+	util.LimitBody(resp)
 	defer func() {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()
