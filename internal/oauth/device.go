@@ -24,6 +24,7 @@ const (
 var (
 	ErrUnsupported  = errors.New("server does not support connected apps; is this a Nocturne server?")
 	ErrRegistration = errors.New("client registration failed")
+	ErrApprovalURL  = errors.New("server returned an invalid approval URL")
 )
 
 // Metadata is the subset of RFC 8414 authorization server metadata used by the device flow.
@@ -147,6 +148,19 @@ func Register(ctx context.Context, client *http.Client, endpoint, version string
 		return "", fmt.Errorf("%w: no client_id returned", ErrRegistration)
 	}
 	return reg.ClientID, nil
+}
+
+// validateApprovalURL only allows web pages, since the URL is passed to the
+// system's opener, which can also open files and other apps.
+func validateApprovalURL(s string) error {
+	u, err := url.Parse(s)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrApprovalURL, err)
+	}
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("%w: %q", ErrApprovalURL, s)
+	}
+	return nil
 }
 
 func oauthConfig(clientID string, meta *Metadata) *oauth2.Config {

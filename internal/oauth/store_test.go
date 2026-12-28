@@ -227,6 +227,49 @@ func TestStore_Disconnect(t *testing.T) {
 	assert.False(t, store.Connected(server.URL))
 }
 
+func TestValidateApprovalURL(t *testing.T) {
+	t.Parallel()
+	for _, u := range []string{"https://example.com/oauth/device?user_code=A", "http://192.168.1.2:1612/oauth/device"} {
+		require.NoError(t, validateApprovalURL(u), u)
+	}
+	for _, u := range []string{
+		"", "/oauth/device", "file:///Applications/Calculator.app", "/Applications/Calculator.app",
+		`\\\\example.com\share\app.exe`, "ssh://example.com", "javascript:alert(1)", "https:///path", "https:example.com",
+	} {
+		require.ErrorIs(t, validateApprovalURL(u), ErrApprovalURL, u)
+	}
+}
+
+func TestStore_ConnectRejectsApprovalURL(t *testing.T) {
+	t.Parallel()
+	for _, field := range []string{"verification_uri", "verification_uri_complete"} {
+		t.Run(field, func(t *testing.T) {
+			t.Parallel()
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /.well-known/oauth-authorization-server", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"token_endpoint":"/token","device_authorization_endpoint":"/device",` +
+					`"registration_endpoint":"/register"}`))
+			})
+			mux.HandleFunc("POST /register", func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"client_id":"client-1"}`))
+			})
+			mux.HandleFunc("POST /device", func(w http.ResponseWriter, _ *http.Request) {
+				res := map[string]any{"device_code": "device-1", "verification_uri": "https://example.com"}
+				res[field] = "file:///Applications/Calculator.app"
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(res)
+			})
+			server := httptest.NewServer(mux)
+			t.Cleanup(server.Close)
+
+			err := newTestStore(t).Connect(t.Context(), server.URL, func(*oauth2.DeviceAuthResponse) {
+				t.Error("approval URL was opened")
+			})
+			require.ErrorIs(t, err, ErrApprovalURL)
+		})
+	}
+}
+
 func TestDiscover_Unsupported(t *testing.T) {
 	t.Parallel()
 	server := httptest.NewServer(http.NotFoundHandler())

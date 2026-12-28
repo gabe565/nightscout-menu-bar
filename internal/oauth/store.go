@@ -295,6 +295,14 @@ func (s *Store) Connect(ctx context.Context, serverURL string, onCode func(*oaut
 	if err != nil {
 		return err
 	}
+	if err := validateApprovalURL(auth.VerificationURI); err != nil {
+		return err
+	}
+	if auth.VerificationURIComplete != "" {
+		if err := validateApprovalURL(auth.VerificationURIComplete); err != nil {
+			return err
+		}
+	}
 	onCode(auth)
 
 	// Nocturne answers polls that arrive even slightly early with slow_down, which adds 5s
