@@ -92,8 +92,10 @@ export async function toggleNocturne() {
   connecting.value = Service.ConnectNocturne(settings.value.url);
   try {
     await connecting.value;
-    // The service saved the URL along with the connection
+    // The service saved the URL along with the connection, and cleared the token
+    settings.value.token = "";
     markSaved("url");
+    markSaved("token");
     testConnection();
   } catch (err) {
     if (!(err instanceof CancelError)) nocturneMessage.value = "✗ " + errorMessage(err);

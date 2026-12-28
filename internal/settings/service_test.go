@@ -210,8 +210,9 @@ func TestService_ConnectNocturne(t *testing.T) {
 		return nil
 	}
 
-	// An unrelated unsaved change shouldn't be saved by connecting
 	before := conf.Data()
+	before.Token = "previous-server"
+	require.NoError(t, conf.Write(before))
 
 	require.NoError(t, s.ConnectNocturne(t.Context(), " "+server.URL+" "))
 	assert.Equal(t, server.URL+"/oauth/device", opened)
@@ -220,7 +221,14 @@ func TestService_ConnectNocturne(t *testing.T) {
 	// The URL is saved so the tray uses the new link
 	data := conf.Data()
 	assert.Equal(t, server.URL, data.URL)
-	data.URL = before.URL
+
+	// The API token could belong to another server
+	assert.Empty(t, data.Token)
+	_, err := conf.Secrets.Get(config.TokenKey)
+	require.ErrorIs(t, err, secret.ErrNotFound)
+
+	// Nothing else changes
+	data.URL, data.Token = before.URL, before.Token
 	assert.Equal(t, before, data)
 
 	contents, err := os.ReadFile(conf.File)

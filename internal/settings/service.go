@@ -408,9 +408,11 @@ func (s *Service) ConnectNocturne(ctx context.Context, url string) error {
 		return err
 	}
 
-	// Save only the URL so the tray uses the new link
+	// Save only the connection so the tray uses the new link. The API token may
+	// belong to another server, and isn't used while connected.
 	data := s.conf.Data()
 	data.URL = url
+	data.Token = ""
 	return s.conf.Write(data)
 }
 
