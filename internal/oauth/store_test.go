@@ -280,6 +280,15 @@ func TestPollInterval(t *testing.T) {
 	assert.EqualValues(t, 60, pollInterval(math.MaxInt64))
 }
 
+func TestStore_revokeLocked(t *testing.T) {
+	t.Parallel()
+	server := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(server.Close)
+	store := newTestStore(t)
+	store.creds = &Credentials{URL: server.URL, RevokeURL: server.URL, RefreshToken: "refresh-1"}
+	require.ErrorIs(t, store.revokeLocked(t.Context()), ErrRevocation)
+}
+
 func TestValidateApprovalURL(t *testing.T) {
 	t.Parallel()
 	for _, u := range []string{"https://example.com/oauth/device?user_code=A", "http://192.168.1.2:1612/oauth/device"} {

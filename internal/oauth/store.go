@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -31,6 +32,7 @@ const (
 
 var (
 	ErrNotConnected = errors.New("not connected to Nocturne")
+	ErrRevocation   = errors.New("server did not revoke the token")
 	ErrNoSecrets    = errors.New("no secret store configured")
 	//nolint:staticcheck
 	ErrExpired = errors.New("Nocturne connection expired or was revoked; reconnect in Preferences")
@@ -420,5 +422,8 @@ func (s *Store) revokeLocked(ctx context.Context) error {
 		return err
 	}
 	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("%w: %s", ErrRevocation, resp.Status)
+	}
 	return nil
 }
