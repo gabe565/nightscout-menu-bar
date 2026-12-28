@@ -44,6 +44,7 @@ type Fetch struct {
 	config        *config.Config
 	oauth         *oauth.Store
 	client        *http.Client
+	serverURL     string
 	url           string
 	tokenChecksum string
 	etag          string
@@ -70,14 +71,15 @@ func (f *Fetch) Do(ctx context.Context) (*nightscout.Properties, error) {
 		req.Header.Set("If-None-Match", f.etag)
 	}
 
-	useOAuth := f.oauth.Connected(f.config.Data().URL)
-	if useOAuth {
-		token, err := f.oauth.Token(ctx)
-		if err != nil {
-			return nil, err
-		}
+	// The config may have changed since the URL was generated, so the token must match the latter
+	token, err := f.oauth.Token(ctx, f.serverURL)
+	useOAuth := err == nil
+	switch {
+	case useOAuth:
 		req.Header.Set("Authorization", "Bearer "+token)
-	} else if f.tokenChecksum != "" {
+	case !errors.Is(err, oauth.ErrNotConnected):
+		return nil, err
+	case f.tokenChecksum != "":
 		req.Header.Set("Api-Secret", f.tokenChecksum)
 	}
 
@@ -138,6 +140,7 @@ func (f *Fetch) updateURLLocked() error {
 	}
 
 	u.Path = path.Join(u.Path, "api", "v2", "properties", "bgnow,buckets,delta,direction")
+	f.serverURL = data.URL
 	f.url = u.String()
 	slog.Debug("Generated URL", "value", f.url)
 
@@ -157,6 +160,7 @@ func (f *Fetch) Reset() {
 	defer f.mu.Unlock()
 
 	slog.Debug("Resetting fetch cache")
+	f.serverURL = ""
 	f.url = ""
 	f.tokenChecksum = ""
 	f.etag = ""

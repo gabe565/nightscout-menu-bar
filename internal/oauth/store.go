@@ -242,14 +242,23 @@ func (s *Store) Connected(serverURL string) bool {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	return s.connectedLocked(serverURL)
+}
+
+func (s *Store) connectedLocked(serverURL string) bool {
 	return s.creds != nil && serverURL != "" && normalizeURL(s.creds.URL) == normalizeURL(serverURL)
 }
 
-func (s *Store) Token(ctx context.Context) (string, error) {
+// Token returns an access token for the server, or [ErrNotConnected] if the
+// credentials belong to another one.
+func (s *Store) Token(ctx context.Context, serverURL string) (string, error) {
+	if s == nil {
+		return "", ErrNotConnected
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	if s.creds == nil {
+	if !s.connectedLocked(serverURL) {
 		return "", ErrNotConnected
 	}
 

@@ -156,7 +156,13 @@ func TestFetch_Do_OAuth(t *testing.T) {
 	store := oauth.NewStore(conf)
 	require.NoError(t, store.Load())
 
-	got, err := NewFetch(conf, store).Do(t.Context())
+	f := NewFetch(conf, store)
+	got, err := f.Do(t.Context())
 	require.NoError(t, err)
 	assert.Equal(t, testproperties.Properties, got)
+
+	// A request that was prepared for another server doesn't get the token
+	f.serverURL = "https://example.com"
+	_, err = f.Do(t.Context())
+	require.ErrorIs(t, err, ErrHTTP)
 }

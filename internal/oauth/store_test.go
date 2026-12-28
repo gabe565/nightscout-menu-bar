@@ -136,9 +136,12 @@ func TestStore_Connect(t *testing.T) {
 	assert.True(t, store.Connected(server.URL+"/"))
 	assert.False(t, store.Connected("https://example.com"))
 
-	token, err := store.Token(t.Context())
+	token, err := store.Token(t.Context(), server.URL)
 	require.NoError(t, err)
 	assert.Equal(t, "access-1", token)
+
+	_, err = store.Token(t.Context(), "https://example.com")
+	require.ErrorIs(t, err, ErrNotConnected)
 
 	// Credentials persist with restricted permissions
 	p, err := store.path()
@@ -164,7 +167,7 @@ func TestStore_Token(t *testing.T) {
 
 	t.Run("not connected", func(t *testing.T) {
 		t.Parallel()
-		_, err := newTestStore(t).Token(t.Context())
+		_, err := newTestStore(t).Token(t.Context(), "https://example.com")
 		require.ErrorIs(t, err, ErrNotConnected)
 	})
 
@@ -181,7 +184,7 @@ func TestStore_Token(t *testing.T) {
 			Expiry:       time.Now().Add(30 * time.Second),
 		}))
 
-		token, err := store.Token(t.Context())
+		token, err := store.Token(t.Context(), server.URL)
 		require.NoError(t, err)
 		assert.Equal(t, "access-2", token)
 
@@ -202,7 +205,7 @@ func TestStore_Token(t *testing.T) {
 			RefreshToken: "revoked",
 		}))
 
-		_, err := store.Token(t.Context())
+		_, err := store.Token(t.Context(), server.URL)
 		require.ErrorIs(t, err, ErrExpired)
 		assert.False(t, store.Connected(server.URL))
 
