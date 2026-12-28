@@ -72,8 +72,9 @@ func NewStore(conf *config.Config) *Store {
 	return &Store{
 		config: conf,
 		client: &http.Client{
-			Transport: util.NewUserAgentTransport("nightscout-menu-bar", conf.Version),
-			Timeout:   time.Minute,
+			Transport:     util.NewUserAgentTransport("nightscout-menu-bar", conf.Version),
+			CheckRedirect: util.CheckRedirect,
+			Timeout:       time.Minute,
 		},
 	}
 }

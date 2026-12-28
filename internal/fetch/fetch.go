@@ -32,8 +32,9 @@ func NewFetch(conf *config.Config, store *oauth.Store) *Fetch {
 		config: conf,
 		oauth:  store,
 		client: &http.Client{
-			Transport: util.NewUserAgentTransport("nightscout-menu-bar", conf.Version),
-			Timeout:   time.Minute,
+			Transport:     util.NewUserAgentTransport("nightscout-menu-bar", conf.Version),
+			CheckRedirect: util.CheckRedirect,
+			Timeout:       time.Minute,
 		},
 	}
 }
