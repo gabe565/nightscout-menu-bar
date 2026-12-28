@@ -319,15 +319,16 @@ jobs:
       - name: Set up SSH
         env:
           AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          AUR_KNOWN_HOSTS: ${{ vars.AUR_KNOWN_HOSTS }}
         run: |
           mkdir -p ~/.ssh
           echo "$AUR_SSH_KEY" > ~/.ssh/aur
           chmod 600 ~/.ssh/aur
-          ssh-keyscan aur.archlinux.org >> ~/.ssh/known_hosts
+          echo "$AUR_KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Push PKGBUILD
         env:
           VERSION: ${{ github.ref_name }}
-          GIT_SSH_COMMAND: ssh -i ~/.ssh/aur -o IdentitiesOnly=yes
+          GIT_SSH_COMMAND: ssh -i ~/.ssh/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes
         run: |
           git clone ssh://aur@aur.archlinux.org/nightscout-menu-bar-bin.git aur
           go run ./assets/aur --out aur "$VERSION"
