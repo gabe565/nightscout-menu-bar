@@ -192,15 +192,7 @@ func (t *Tray) eventLoop(ctx context.Context) {
 				systray.SetTooltip(fullValue)
 				t.items.LastReading.SetTitle(fullValue)
 
-				for i, reading := range msg.Properties.Buckets {
-					if i < len(t.items.History.Subitems) {
-						t.items.History.Subitems[i].SetTitle(reading.String(t.config.Data()))
-					} else {
-						entry := t.items.History.AddSubMenuItem(reading.String(t.config.Data()), "")
-						entry.Disable()
-						t.items.History.Subitems = append(t.items.History.Subitems, entry)
-					}
-				}
+				t.items.History.Update(msg.Properties.Buckets, t.config.Data())
 			case error:
 				slog.Error("Displaying error", "error", msg)
 				t.items.Error.SetTitle(msg.Error())
