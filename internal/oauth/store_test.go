@@ -2,6 +2,7 @@ package oauth
 
 import (
 	"encoding/json"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -269,6 +270,14 @@ func TestStore_LoadResolvesEndpoints(t *testing.T) {
 	require.NoError(t, reloaded.Load())
 	assert.Equal(t, "https://example.com/token", reloaded.creds.TokenURL)
 	assert.Equal(t, "https://example.com/revoke", reloaded.creds.RevokeURL)
+}
+
+func TestPollInterval(t *testing.T) {
+	t.Parallel()
+	assert.EqualValues(t, 5, pollInterval(0))
+	assert.EqualValues(t, 5, pollInterval(-2))
+	assert.EqualValues(t, 1, pollInterval(1))
+	assert.EqualValues(t, 60, pollInterval(math.MaxInt64))
 }
 
 func TestValidateApprovalURL(t *testing.T) {

@@ -23,6 +23,10 @@ const (
 	credentialsFile = "oauth.json" //nolint:gosec
 	secretKey       = "nocturne"
 	refreshBefore   = time.Minute
+
+	// Seconds between polls while waiting for approval.
+	defaultPollInterval = 5
+	maxPollInterval     = 60
 )
 
 var (
@@ -307,6 +311,14 @@ func (s *Store) Token(ctx context.Context, serverURL string) (string, error) {
 	return creds.AccessToken, nil
 }
 
+// pollInterval returns the polling interval in seconds. An invalid interval would panic.
+func pollInterval(interval int64) int64 {
+	if interval <= 0 {
+		return defaultPollInterval
+	}
+	return min(interval, maxPollInterval)
+}
+
 // Connect blocks until the user approves or denies the device code passed to onCode.
 func (s *Store) Connect(ctx context.Context, serverURL string, onCode func(*oauth2.DeviceAuthResponse)) error {
 	meta, err := Discover(ctx, s.client, serverURL)
@@ -338,10 +350,7 @@ func (s *Store) Connect(ctx context.Context, serverURL string, onCode func(*oaut
 
 	// Nocturne answers polls that arrive even slightly early with slow_down, which adds 5s
 	// to the interval each time. Poll a second slower than asked to absorb network jitter.
-	if auth.Interval == 0 {
-		auth.Interval = 5
-	}
-	auth.Interval++
+	auth.Interval = pollInterval(auth.Interval) + 1
 
 	tok, err := conf.DeviceAccessToken(ctx, auth)
 	if err != nil {
