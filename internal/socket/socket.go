@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -26,8 +27,12 @@ const (
 	CommandSettings = "settings"
 )
 
-// ErrRunning is returned by Listen when another instance already holds the socket.
-var ErrRunning = errors.New("another instance is already running")
+var (
+	// ErrRunning is returned by Listen when another instance already holds the socket.
+	ErrRunning = errors.New("another instance is already running")
+	// ErrNotOwned is returned by Listen when another user created the socket.
+	ErrNotOwned = errors.New("socket belongs to another user")
+)
 
 // Path returns the per-user socket path.
 func Path() string {
@@ -95,6 +100,11 @@ func (s *Socket) Listen() error {
 	for range 2 {
 		if listener, err = net.ListenUnix("unix", addr); err == nil {
 			break
+		}
+
+		// In a shared temp directory, another user could pretend to be a running instance
+		if ownedByOther(s.path) {
+			return fmt.Errorf("%w: %s", ErrNotOwned, s.path)
 		}
 
 		if sendErr := Send(s.path, CommandSettings); sendErr == nil {
