@@ -13,7 +13,7 @@ import (
 // WriteFileAtomic writes a file via a temporary file and rename,
 // so a crash can't leave it partially written.
 func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o777); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}
 
@@ -42,7 +42,7 @@ func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
 // until ctx is canceled. Events are debounced.
 func WatchFile(ctx context.Context, path string, onChange func()) error {
 	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o777); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
 

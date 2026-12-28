@@ -132,7 +132,7 @@ func (conf *Config) Write(data Data) error {
 		if cfgNotExists {
 			logger.Info("Creating config")
 
-			if err := os.MkdirAll(filepath.Dir(conf.File), 0o777); err != nil {
+			if err := os.MkdirAll(filepath.Dir(conf.File), 0o700); err != nil {
 				return err
 			}
 		} else {
