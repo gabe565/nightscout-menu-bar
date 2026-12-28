@@ -168,18 +168,3 @@ func BuildURL(conf config.Data) (*url.URL, error) {
 
 	return url.Parse(conf.URL)
 }
-
-func BuildURLWithToken(conf config.Data) (*url.URL, error) {
-	u, err := BuildURL(conf)
-	if err != nil {
-		return u, err
-	}
-
-	if token := conf.Token; token != "" {
-		query := u.Query()
-		query.Set("token", conf.Token)
-		u.RawQuery = query.Encode()
-	}
-
-	return u, nil
-}

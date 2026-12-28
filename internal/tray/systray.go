@@ -128,7 +128,7 @@ func (t *Tray) eventLoop(ctx context.Context) {
 			systray.Quit()
 			return
 		case <-t.items.OpenNightscout.ClickedCh:
-			u, err := fetch.BuildURLWithToken(t.config.Data())
+			u, err := fetch.BuildURL(t.config.Data())
 			if err != nil {
 				t.displayError(err)
 				continue
